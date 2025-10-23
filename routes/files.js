@@ -4,6 +4,8 @@ var path = require('path')
 let fs = require('fs')
 let { uploadAFileWithField, uploadMultiFilesWithField } = require('../utils/uploadHandler')
 const { Response } = require('../utils/responseHandler');
+let FormData = require('form-data')
+let axios = require('axios');
 
 router.get('/:filename', function (req, res, next) {
     let pathFile = path.join(__dirname, "../resources/files/", req.params.filename);
@@ -14,10 +16,16 @@ router.get('/:filename', function (req, res, next) {
     }
 })
 
-
-router.post("/uploads", uploadAFileWithField('image'), function (req, res, next) {
-    let URL = `${req.protocol}://${req.get('host')}/files/${req.file.filename}`
-    Response(res, 200, true, URL)
+router.post("/uploads", uploadAFileWithField('image'), async function (req, res, next) {
+    let formdata = new FormData();
+    let readeFile = fs.createReadStream(req.file.path);
+    formdata.append('image',readeFile); 
+    let result = await axios.post("http://localhost:3001/files/uploads",formdata,{
+        headers:"multipart/form-data"
+    })
+    fs.unlinkSync(req.file.path);
+    //let URL = `${req.protocol}://${req.get('host')}/files/${req.file.filename}`
+    Response(res, 200, true, result.data.data)
 })
 router.post("/uploadMulti", uploadMultiFilesWithField('image'), function (req, res, next) {
     let URLs = req.files.map(function(file){
